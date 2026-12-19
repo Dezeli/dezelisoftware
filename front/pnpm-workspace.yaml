@@ -1,0 +1,6 @@
+# pnpm 10+ 는 이 파일의 설정을 읽는다 (package.json 의 pnpm.overrides 와 같게 유지)
+# @floating-ui 는 Tiptap의 간접 의존성. 배포 빌드의 최소 공개 기간 검사를 통과하는 버전으로 고정
+overrides:
+  '@floating-ui/core': 1.8.0
+  '@floating-ui/dom': 1.8.0
+  '@floating-ui/utils': 0.2.12

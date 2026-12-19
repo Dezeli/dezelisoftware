@@ -1,10 +1,10 @@
 FROM node:20-slim AS build-stage
 
-RUN npm install -g pnpm
+RUN npm install -g pnpm@12.27.0
 
 WORKDIR /app
 
-COPY pnpm-lock.yaml package.json /app/
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json /app/
 RUN pnpm install --frozen-lockfile
 
 COPY . /app/
