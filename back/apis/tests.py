@@ -189,3 +189,41 @@ class ManageApiTests(AuthTestMixin, TestCase):
             fake.name = 'evil.png'
             res = self.client.post('/api/uploads', {'file': fake}, **self.csrf_headers())
             self.assertEqual(res.status_code, 400)
+
+
+class BlogDraftCommandTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name='Dev Log')
+
+    def run_cmd(self, *args, stdin=''):
+        import io, sys
+        from django.core.management import call_command
+        out = io.StringIO()
+        old = sys.stdin
+        sys.stdin = io.StringIO(stdin)
+        try:
+            call_command('blog_draft', *args, stdout=out)
+        finally:
+            sys.stdin = old
+        return out.getvalue()
+
+    def test_create_is_private_and_update_keeps_state(self):
+        out = self.run_cmd('create', '--title', '제목', '--category', 'dev log', stdin='### 1. 본문\n\n내용\n')
+        post = Post.objects.get()
+        self.assertFalse(post.is_published)
+        self.assertEqual(post.content, '### 1. 본문\n\n내용')
+        self.assertIn('비공개', out)
+
+        post.is_published = True
+        post.save()
+        self.run_cmd('update', str(post.id), '--title', '새 제목', stdin='고친 본문')
+        post.refresh_from_db()
+        self.assertEqual((post.title, post.content, post.is_published), ('새 제목', '고친 본문', True))
+
+    def test_errors(self):
+        from django.core.management.base import CommandError
+        with self.assertRaises(CommandError):
+            self.run_cmd('create', '--title', 't', '--category', '없음', stdin='본문')
+        with self.assertRaises(CommandError):
+            self.run_cmd('create', '--title', 't', '--category', 'Dev Log', stdin='  ')
+        self.assertFalse(Post.objects.exists())
