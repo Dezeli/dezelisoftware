@@ -60,5 +60,41 @@
         & pre {
             @apply !bg-transparent !p-0 !border-none; 
         }
+
+        /* 편집기에서 지정한 글자 색 (data-color). 굵게 등 다른 서식 안쪽까지 덮어쓴다 */
+        & [data-color="green"], & [data-color="green"] * { @apply !text-emerald-400; }
+        & [data-color="cyan"], & [data-color="cyan"] * { @apply !text-cyan-400; }
+        & [data-color="yellow"], & [data-color="yellow"] * { @apply !text-amber-300; }
+        & [data-color="red"], & [data-color="red"] * { @apply !text-red-400; }
+        & [data-color="gray"], & [data-color="gray"] * { @apply !text-zinc-400; }
+
+        /* 정렬 */
+        & [align="center"] { @apply !text-center; }
+        & [align="right"] { @apply !text-right; }
+
+        & u { @apply !underline !underline-offset-4; }
+        & ol { @apply !list-decimal !pl-6 !mb-6 !text-zinc-300; }
+        & img { @apply !rounded-xl !my-6 max-w-full h-auto; }
+        & p[align="center"] img, & [align="center"] > img { @apply !mx-auto; }
+
+        /* 표 */
+        & table { @apply !w-full !my-8 !border-collapse !text-base; }
+        & th, & td { @apply !border !border-zinc-800 !px-4 !py-2 !text-zinc-300 !align-top; }
+        & th { @apply !bg-zinc-900 !text-zinc-100 !font-bold; }
+    }
+
+    /* 보이는 그대로 편집기 (Tiptap): 같은 레이어에서 더 구체적인 선택자로 markdown-body 규칙을 덮는다 */
+    .markdown-body.rich-editor {
+        & > *:first-child { margin-top: 0 !important; }
+        & pre {
+            @apply !bg-zinc-950 !border !border-zinc-800 !rounded-2xl !p-6 !my-6;
+        }
+        & pre code { @apply !text-zinc-200 !text-sm; }
+        & table p { @apply !mb-0 !text-base; }
+        & .selectedCell { @apply bg-emerald-500/10; }
+        & img.ProseMirror-selectednode, & [data-resize-wrapper].ProseMirror-selectednode img {
+            @apply outline-2 outline-emerald-400;
+        }
+        & hr.ProseMirror-selectednode { @apply border-emerald-400; }
     }
 }

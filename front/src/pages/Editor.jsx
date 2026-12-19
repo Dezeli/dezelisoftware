@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import axiosInstance from '../api/axios'
 import useDraftForm from '../hooks/useDraftForm'
 import LoadingDots from '../components/LoadingDots'
-import MarkdownField from '../components/MarkdownField'
+import RichEditor from '../components/RichEditor'
 import ChipSelect from '../components/ChipSelect'
 import DraftStatus from '../components/DraftStatus'
 import EditorHeader from '../components/EditorHeader'
@@ -92,7 +92,7 @@ export default function Editor({ kind }) {
                 </div>
             )}
 
-            <MarkdownField
+            <RichEditor
                 value={form.content}
                 onChange={(content) => update({ content })}
                 aside={<DraftStatus hasDraft={hasDraft} onDiscard={discard} />}
