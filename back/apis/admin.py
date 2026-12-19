@@ -2,7 +2,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import Skill, Profile, Project, Post, Category
+from .models import Skill, Profile, Project, Post, Category, Diary
 
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
@@ -30,3 +30,4 @@ class ProfileAdmin(admin.ModelAdmin):
 admin.site.register(Skill)
 admin.site.register(Category)
 admin.site.register(Post)
+admin.site.register(Diary)

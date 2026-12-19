@@ -3,10 +3,13 @@ import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import axiosInstance from '../api/axios'
 import MarkdownRenderer from '../components/MarkdownRenderer' // 추가
+import OwnerActions from '../components/OwnerActions'
+import { useAuth } from '../context/AuthContext'
 
 export default function PostDetail() {
     const { id } = useParams()
     const navigate = useNavigate()
+    const { user } = useAuth()
     const [post, setPost] = useState(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
@@ -49,19 +52,29 @@ export default function PostDetail() {
     return (
         <div className="w-full space-y-12 font-['Pretendard']">
 
-            <button
-                onClick={() => navigate('/posts')}
-                className="flex items-center gap-2 text-sm font-bold text-zinc-500 hover:text-white transition-all font-['NanumBarunPen'] group"
-            >
-                <span className="group-hover:-translate-x-1 transition-transform">←</span>
-                Back to Blog
-            </button>
+            <div className="flex items-center justify-between">
+                <button
+                    onClick={() => navigate('/posts')}
+                    className="flex items-center gap-2 text-sm font-bold text-zinc-500 hover:text-white transition-all font-['NanumBarunPen'] group"
+                >
+                    <span className="group-hover:-translate-x-1 transition-transform">←</span>
+                    Back to Blog
+                </button>
+                {user && <OwnerActions editTo={`/posts/${post.id}/edit`} deleteUrl={`/posts/${post.id}`} afterDelete="/posts" />}
+            </div>
 
             <header className="space-y-6">
                 <div className="flex items-center justify-between border-b border-zinc-800/60 pb-4">
-                    <span className="px-3 py-0.5 bg-zinc-900 border border-zinc-800 text-cyan-400 rounded-md text-[10px] font-mono uppercase tracking-widest">
-                        {post.category?.name}
-                    </span>
+                    <div className="flex items-center gap-2">
+                        <span className="px-3 py-0.5 bg-zinc-900 border border-zinc-800 text-cyan-400 rounded-md text-[10px] font-mono uppercase tracking-widest">
+                            {post.category?.name}
+                        </span>
+                        {!post.is_published && (
+                            <span className="px-2 py-0.5 border border-dashed border-zinc-600 text-zinc-400 rounded-md text-[10px] font-['NanumBarunPen']">
+                                비공개
+                            </span>
+                        )}
+                    </div>
                     <span className="text-[11px] font-mono text-zinc-500 uppercase">
                         {new Date(post.created_at).toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })}
                     </span>

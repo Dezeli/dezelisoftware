@@ -3,7 +3,7 @@ from ninja import ModelSchema, Schema
 from typing import List, Optional, Generic, TypeVar
 from django.conf import settings
 from datetime import datetime, date
-from .models import Skill, Project, Post, Profile, Category
+from .models import Skill, Project, Post, Profile, Category, Diary
 
 T = TypeVar('T')
 
@@ -118,3 +118,43 @@ class PostDetailSchema(ModelSchema):
     class Meta:
         model = Post
         fields = ['id', 'title', 'category', 'content', 'is_published', 'created_at']
+
+class PostIn(Schema):
+    title: str
+    category_id: int
+    content: str
+    is_published: bool = False
+
+class PostSavedSchema(Schema):
+    id: int
+
+
+class DiaryListSchema(ModelSchema):
+    class Meta:
+        model = Diary
+        fields = ['id', 'title', 'created_at']
+
+class RelatedDiarySchema(Schema):
+    id: int
+    title: str
+    created_at: datetime
+
+class DiaryDetailSchema(ModelSchema):
+    previous_diaries: List[RelatedDiarySchema]
+    next_diaries: List[RelatedDiarySchema]
+
+    class Meta:
+        model = Diary
+        fields = ['id', 'title', 'content', 'created_at', 'updated_at']
+
+class DiaryIn(Schema):
+    title: str
+    content: str
+
+
+class LoginIn(Schema):
+    username: str
+    password: str
+
+class MeSchema(Schema):
+    username: str

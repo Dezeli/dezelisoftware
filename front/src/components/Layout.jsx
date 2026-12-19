@@ -1,13 +1,22 @@
 // front/src/components/Layout.jsx
-import { Outlet, Link, useLocation } from 'react-router-dom'
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 export default function Layout() {
     const location = useLocation()
+    const navigate = useNavigate()
+    const { user, logout } = useAuth()
 
     const navLinks = [
         { to: '/projects', label: 'Projects' },
         { to: '/posts', label: 'Blog' },
+        ...(user ? [{ to: '/diary', label: 'Diary' }] : []),
     ]
+
+    const handleLogout = async () => {
+        await logout()
+        navigate('/')
+    }
 
     const isActive = (path) => location.pathname.startsWith(path)
 
@@ -41,6 +50,14 @@ export default function Layout() {
                                     {label}
                                 </Link>
                             ))}
+                            {user && (
+                                <button
+                                    onClick={handleLogout}
+                                    className="px-4 py-2 text-sm font-bold rounded-2xl transition-all duration-200 font-['NanumBarunPen'] text-zinc-500 hover:text-white hover:bg-zinc-800/60"
+                                >
+                                    Logout
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>

@@ -4,7 +4,8 @@ from typing import Optional, List
 from django.shortcuts import get_object_or_404
 from django.core.paginator import Paginator
 from .models import Project, Post, Profile, Skill, Category
-from .schemas import ProjectSchema, ProjectDetailSchema, PostListSchema, PostDetailSchema, ProfileSchema, ApiResponse, PaginatedData, SkillSchema, CategorySchema
+from .schemas import ProjectSchema, ProjectDetailSchema, PostListSchema, PostDetailSchema, ProfileSchema, ApiResponse, PaginatedData, SkillSchema, CategorySchema, PostIn, PostSavedSchema
+from .auth import staff_auth
 
 router = Router()
 
@@ -62,7 +63,9 @@ def get_project_detail(request, project_id: int):
 
 @router.get("/posts", response=ApiResponse[PaginatedData[PostListSchema]])
 def list_posts(request, category: Optional[str] = None, page: int = 1):
-    qs = Post.objects.filter(is_published=True)
+    qs = Post.objects.select_related('category')
+    if not request.user.is_staff:
+        qs = qs.filter(is_published=True)
     if category:
         qs = qs.filter(category__name__iexact=category)
         
@@ -80,7 +83,10 @@ def list_posts(request, category: Optional[str] = None, page: int = 1):
 
 @router.get("/posts/{post_id}", response=ApiResponse[PostDetailSchema])
 def get_post_detail(request, post_id: int):
-    post = get_object_or_404(Post.objects.select_related('category'), id=post_id, is_published=True)
+    post_qs = Post.objects.select_related('category')
+    if not request.user.is_staff:
+        post_qs = post_qs.filter(is_published=True)
+    post = get_object_or_404(post_qs, id=post_id)
     related_qs = Post.objects.filter(is_published=True).select_related('category')
 
     post.previous_posts = list(related_qs.filter(
@@ -95,6 +101,45 @@ def get_post_detail(request, post_id: int):
         "success": True,
         "message": "포스트 상세 조회 성공",
         "data": post
+    }
+
+
+@router.post("/posts", response=ApiResponse[PostSavedSchema], auth=staff_auth)
+def create_post(request, payload: PostIn):
+    category = get_object_or_404(Category, id=payload.category_id)
+    post = Post.objects.create(
+        title=payload.title,
+        category=category,
+        content=payload.content,
+        is_published=payload.is_published,
+    )
+    return {
+        "success": True,
+        "message": "포스트 작성 성공",
+        "data": post
+    }
+
+@router.put("/posts/{post_id}", response=ApiResponse[PostSavedSchema], auth=staff_auth)
+def update_post(request, post_id: int, payload: PostIn):
+    post = get_object_or_404(Post, id=post_id)
+    post.title = payload.title
+    post.category = get_object_or_404(Category, id=payload.category_id)
+    post.content = payload.content
+    post.is_published = payload.is_published
+    post.save()
+    return {
+        "success": True,
+        "message": "포스트 수정 성공",
+        "data": post
+    }
+
+@router.delete("/posts/{post_id}", response=ApiResponse[None], auth=staff_auth)
+def delete_post(request, post_id: int):
+    get_object_or_404(Post, id=post_id).delete()
+    return {
+        "success": True,
+        "message": "포스트 삭제 성공",
+        "data": None
     }
 
 
