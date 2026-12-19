@@ -95,6 +95,7 @@ export default function Editor({ kind }) {
             <RichEditor
                 value={form.content}
                 onChange={(content) => update({ content })}
+                showCount={kind === 'diary'}
                 aside={<DraftStatus hasDraft={hasDraft} onDiscard={discard} />}
             />
 

@@ -7,7 +7,7 @@ import { uploadImage } from '../api/upload'
 
 // 보이는 그대로 쓰는 편집기. 값은 마크다운 문자열로 주고받는다.
 // '원본'을 켜면 마크다운을 직접 고칠 수 있다.
-export default function RichEditor({ value, onChange, label, aside, minHeight = 'min-h-[60vh]' }) {
+export default function RichEditor({ value, onChange, label, aside, showCount = false, minHeight = 'min-h-[60vh]' }) {
     const [source, setSource] = useState(false)
     const [uploading, setUploading] = useState(0)
     const [error, setError] = useState('')
@@ -108,11 +108,21 @@ export default function RichEditor({ value, onChange, label, aside, minHeight = 
 
     if (!editor) return null
 
+    // 서식·이미지를 뺀 실제 글자만 센다. 줄바꿈은 세지 않는다
+    const text = showCount ? editor.getText({ blockSeparator: '\n' }).replace(/\n/g, '') : ''
+    const withSpaces = Array.from(text).length
+    const withoutSpaces = Array.from(text.replace(/\s/g, '')).length
+
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between gap-4 font-['NanumBarunPen']">
                 {label ? <span className="text-sm font-bold text-zinc-400">{label}</span> : <span />}
                 <div className="flex items-center gap-4 text-xs font-['Pretendard']">
+                    {showCount && (
+                        <span className="text-zinc-400 tabular-nums">
+                            {withSpaces.toLocaleString()}자 <span className="text-zinc-600">· 공백 제외 {withoutSpaces.toLocaleString()}자</span>
+                        </span>
+                    )}
                     {uploading > 0 && <span className="text-cyan-400">이미지 올리는 중…</span>}
                     {error && <span className="text-red-400">{error}</span>}
                     {aside}
