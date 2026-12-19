@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import axiosInstance from '../api/axios'
 import useDraftForm from '../hooks/useDraftForm'
 import LoadingDots from '../components/LoadingDots'
-import MarkdownField from '../components/MarkdownField'
+import RichEditor from '../components/RichEditor'
 import ChipSelect from '../components/ChipSelect'
 import DraftStatus from '../components/DraftStatus'
 import EditorHeader from '../components/EditorHeader'
@@ -92,7 +92,7 @@ export default function ProfileEditor() {
 
             <ChipSelect label="기술" endpoint="/skills" multiple selected={form.skill_ids} onChange={(ids) => update({ skill_ids: ids })} />
 
-            <MarkdownField
+            <RichEditor
                 label="소개"
                 value={form.introduction}
                 onChange={(introduction) => update({ introduction })}

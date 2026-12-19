@@ -1,5 +1,25 @@
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import rehypeRaw from 'rehype-raw'
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
+import { TEXT_COLOR_VALUES, ALIGN_VALUES } from '../editor/palette'
+
+// 편집기가 남기는 최소한의 HTML(글자 색, 정렬, 이미지 너비, 밑줄)만 허용하고 나머지는 걸러낸다
+const alignAttr = ['align', ...ALIGN_VALUES]
+const sanitizeSchema = {
+    ...defaultSchema,
+    tagNames: [...defaultSchema.tagNames, 'u', 'span'],
+    attributes: {
+        ...defaultSchema.attributes,
+        span: [...(defaultSchema.attributes.span || []), ['dataColor', ...TEXT_COLOR_VALUES]],
+        p: [...(defaultSchema.attributes.p || []), alignAttr],
+        h1: [...(defaultSchema.attributes.h1 || []), alignAttr],
+        h2: [...(defaultSchema.attributes.h2 || []), alignAttr],
+        h3: [...(defaultSchema.attributes.h3 || []), alignAttr],
+        h4: [...(defaultSchema.attributes.h4 || []), alignAttr],
+        img: [...(defaultSchema.attributes.img || []), 'width'],
+    },
+}
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
 
@@ -9,6 +29,7 @@ export default function MarkdownRenderer({ content }) {
         <div className="markdown-body">
             <ReactMarkdown 
                 remarkPlugins={[remarkGfm]} 
+                rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
                 components={{
                     code({ node, inline, className, children, ...props }) {
                         const match = /language-(\w+)/.exec(className || '')
