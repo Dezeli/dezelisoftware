@@ -3,8 +3,10 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import axiosInstance from '../api/axios'
 import MarkdownRenderer from '../components/MarkdownRenderer' // 수정
+import { useAuth } from '../context/AuthContext'
 
 export default function Home() {
+    const { user } = useAuth()
     const [profile, setProfile] = useState(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
@@ -44,6 +46,11 @@ export default function Home() {
 
     return (
         <div className="space-y-24 font-['Pretendard']">
+            {user && (
+                <Link to="/profile/edit" className="absolute top-6 right-6 text-sm font-bold text-zinc-500 hover:text-white transition-colors font-['NanumBarunPen']">
+                    프로필 수정
+                </Link>
+            )}
             <section className="flex flex-col md:flex-row items-center md:items-start justify-between gap-12 pt-4">
 
                 <div className="flex flex-col gap-8 w-full md:w-3/5 text-center md:text-left">

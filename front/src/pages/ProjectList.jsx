@@ -2,8 +2,11 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import axiosInstance from '../api/axios'
+import { useAuth } from '../context/AuthContext'
+import PrivateBadge from '../components/PrivateBadge'
 
 export default function ProjectList() {
+    const { user } = useAuth()
     const [projects, setProjects] = useState([])
     const [skills, setSkills] = useState([])
     const [selectedSkill, setSelectedSkill] = useState('')
@@ -86,6 +89,14 @@ export default function ProjectList() {
                 </div>
 
                 <div className="flex items-center gap-2 font-['NanumBarunPen']">
+                    {user && (
+                        <Link
+                            to="/projects/write"
+                            className="px-4 py-2 bg-emerald-500 border-2 border-emerald-500 text-zinc-950 rounded-xl text-base font-bold hover:bg-emerald-400 transition-all"
+                        >
+                            추가
+                        </Link>
+                    )}
                     <button
                         onClick={() => handleSkillClick('')}
                         className={`px-4 py-2 rounded-xl text-base font-bold transition-all border-2
@@ -166,9 +177,12 @@ export default function ProjectList() {
                                         <span className="text-[9px] font-bold font-mono tracking-tighter text-emerald-500/60 uppercase">
                                             {formatDate(project.start_date)} — {project.end_date ? formatDate(project.end_date) : 'Present'}
                                         </span>
-                                        {!project.end_date && (
-                                            <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-                                        )}
+                                        <div className="flex items-center gap-2">
+                                            {!project.is_public && <PrivateBadge />}
+                                            {!project.end_date && (
+                                                <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+                                            )}
+                                        </div>
                                     </div>
 
                                     <div className="mb-2 min-h-[2.75rem] md:min-h-[3rem] flex items-center">

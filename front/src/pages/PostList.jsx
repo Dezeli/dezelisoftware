@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import axiosInstance from '../api/axios'
 import { useAuth } from '../context/AuthContext'
 import Pagination from '../components/Pagination'
+import PrivateBadge from '../components/PrivateBadge'
 
 export default function PostList() {
     const { user } = useAuth()
@@ -156,11 +157,7 @@ export default function PostList() {
                                 <span className="text-base md:text-lg font-semibold text-zinc-200 group-hover:text-white font-['Pretendard'] truncate transition-colors">
                                     {post.title}
                                 </span>
-                                {!post.is_published && (
-                                    <span className="shrink-0 px-1.5 py-0.5 border border-dashed border-zinc-600 text-zinc-400 rounded-md text-[10px] font-['NanumBarunPen']">
-                                        비공개
-                                    </span>
-                                )}
+                                {!post.is_published && <PrivateBadge />}
                             </div>
 
                             <div className="flex items-center gap-6 shrink-0">

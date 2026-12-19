@@ -4,7 +4,7 @@ import axiosInstance from '../api/axios'
 import ConfirmModal from './ConfirmModal'
 
 // 상세 화면의 수정/삭제 버튼. 로그인한 경우에만 렌더링한다.
-export default function OwnerActions({ editTo, deleteUrl, afterDelete }) {
+export default function OwnerActions({ editTo, deleteUrl, afterDelete, confirmTitle = '이 글을 삭제할까요? 되돌릴 수 없어요.' }) {
     const navigate = useNavigate()
     const [confirming, setConfirming] = useState(false)
     const [deleting, setDeleting] = useState(false)
@@ -36,7 +36,7 @@ export default function OwnerActions({ editTo, deleteUrl, afterDelete }) {
             </button>
             <ConfirmModal
                 open={confirming}
-                title="이 글을 삭제할까요? 되돌릴 수 없어요."
+                title={confirmTitle}
                 confirmLabel="삭제"
                 busy={deleting}
                 onConfirm={handleDelete}
