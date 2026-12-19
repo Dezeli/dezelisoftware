@@ -2,8 +2,11 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import axiosInstance from '../api/axios'
+import { useAuth } from '../context/AuthContext'
+import Pagination from '../components/Pagination'
 
 export default function PostList() {
+    const { user } = useAuth()
     const [posts, setPosts] = useState([])
     const [totalCount, setTotalCount] = useState(0)
     const [categories, setCategories] = useState([])
@@ -73,6 +76,14 @@ export default function PostList() {
                 </div>
 
                 <div className="flex items-center gap-2 font-['NanumBarunPen']">
+                    {user && (
+                        <Link
+                            to="/posts/write"
+                            className="px-4 py-2 bg-emerald-500 border-2 border-emerald-500 text-zinc-950 rounded-xl text-base font-bold hover:bg-emerald-400 transition-all"
+                        >
+                            글쓰기
+                        </Link>
+                    )}
                     <button
                         onClick={() => handleCategoryClick('')}
                         className={`px-4 py-2 rounded-xl text-base font-bold transition-all border-2
@@ -145,6 +156,11 @@ export default function PostList() {
                                 <span className="text-base md:text-lg font-semibold text-zinc-200 group-hover:text-white font-['Pretendard'] truncate transition-colors">
                                     {post.title}
                                 </span>
+                                {!post.is_published && (
+                                    <span className="shrink-0 px-1.5 py-0.5 border border-dashed border-zinc-600 text-zinc-400 rounded-md text-[10px] font-['NanumBarunPen']">
+                                        비공개
+                                    </span>
+                                )}
                             </div>
 
                             <div className="flex items-center gap-6 shrink-0">
@@ -165,46 +181,7 @@ export default function PostList() {
             )}
 
             {/* 5. 페이지네이션 */}
-            {!loading && (
-                <div className="flex items-center justify-center gap-2 pt-16 font-['NanumBarunPen']">
-                    <button onClick={() => setPage(1)} disabled={page === 1} className="px-3 py-2 bg-zinc-900 border-2 border-zinc-800 text-zinc-400 rounded-xl hover:text-white disabled:opacity-30 transition-all">
-                        «
-                    </button>
-                    {Array.from({ length: totalPages }, (_, i) => i + 1)
-                        .filter(p => {
-                            if (totalPages <= 5) return true
-                            if (p === 1 || p === totalPages) return true
-                            if (Math.abs(p - page) <= 1) return true
-                            return false
-                        })
-                        .reduce((acc, p, idx, arr) => {
-                            if (idx > 0 && p - arr[idx - 1] > 1) acc.push('...')
-                            acc.push(p)
-                            return acc
-                        }, [])
-                        .map((item, idx) =>
-                            item === '...' ? (
-                                <span key={`ellipsis-${idx}`} className="px-2 text-zinc-600 font-mono">…</span>
-                            ) : (
-                                <button
-                                    key={item}
-                                    onClick={() => setPage(item)}
-                                    className={`w-10 h-10 rounded-xl text-lg font-bold transition-all border-2
-                                        ${page === item
-                                            ? 'bg-emerald-500 border-emerald-500 text-zinc-950'
-                                            : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-white'
-                                        }`}
-                                >
-                                    {item}
-                                </button>
-                            )
-                        )
-                    }
-                    <button onClick={() => setPage(totalPages)} disabled={page === totalPages} className="px-3 py-2 bg-zinc-900 border-2 border-zinc-800 text-zinc-400 rounded-xl hover:text-white disabled:opacity-30 transition-all">
-                        »
-                    </button>
-                </div>
-            )}
+            {!loading && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
         </div>
     )
 }
