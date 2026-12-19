@@ -2,10 +2,14 @@ import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import axiosInstance from '../api/axios'
 import MarkdownRenderer from '../components/MarkdownRenderer' // 추가
+import OwnerActions from '../components/OwnerActions'
+import PrivateBadge from '../components/PrivateBadge'
+import { useAuth } from '../context/AuthContext'
 
 export default function ProjectDetail() {
     const { id } = useParams()
     const navigate = useNavigate()
+    const { user } = useAuth()
     const [project, setProject] = useState(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
@@ -48,9 +52,19 @@ export default function ProjectDetail() {
     return (
         <div className="w-full space-y-8 font-['Pretendard']">
             {/* 1. 상단 네비게이션 */}
-            <button onClick={() => navigate('/projects')} className="flex items-center gap-2 text-xs font-bold text-zinc-500 hover:text-emerald-400 transition-all font-mono group uppercase tracking-widest">
-                <span className="group-hover:-translate-x-1 transition-transform">←</span> Back to Project
-            </button>
+            <div className="flex items-center justify-between">
+                <button onClick={() => navigate('/projects')} className="flex items-center gap-2 text-xs font-bold text-zinc-500 hover:text-emerald-400 transition-all font-mono group uppercase tracking-widest">
+                    <span className="group-hover:-translate-x-1 transition-transform">←</span> Back to Project
+                </button>
+                {user && (
+                    <OwnerActions
+                        editTo={`/projects/${project.id}/edit`}
+                        deleteUrl={`/projects/${project.id}`}
+                        afterDelete="/projects"
+                        confirmTitle="이 프로젝트를 삭제할까요? 되돌릴 수 없어요."
+                    />
+                )}
+            </div>
 
             {/* 2. 헤더 섹션 */}
             <header className="space-y-6">
@@ -58,7 +72,8 @@ export default function ProjectDetail() {
                     <span className="text-sm font-bold font-mono text-emerald-500 tracking-tight">
                         {formatDate(project.start_date)} — {project.end_date ? formatDate(project.end_date) : 'PRESENT'}
                     </span>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
+                        {!project.is_public && <PrivateBadge className="mr-1" />}
                         {project.tech_stacks?.map(stack => (
                             <span key={stack.id} className="px-1.5 py-0.5 bg-emerald-950 border border-emerald-800/60 text-emerald-400 rounded text-[9px] font-mono font-bold">
                                 {stack.name}

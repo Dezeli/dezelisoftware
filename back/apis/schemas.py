@@ -28,8 +28,8 @@ class CategorySchema(ModelSchema):
 
 class ProfileSchema(ModelSchema):
     skills: List[SkillSchema]
-    profile_image: str = None
-    logo_image: str = None
+    profile_image: Optional[str] = None
+    logo_image: Optional[str] = None
 
     class Meta:
         model = Profile
@@ -53,7 +53,7 @@ class ProfileSchema(ModelSchema):
 
 class ProjectSchema(ModelSchema):
     tech_stacks: List[SkillSchema]
-    thumbnail: str = None
+    thumbnail: Optional[str] = None
 
     class Meta:
         model = Project
@@ -80,7 +80,7 @@ class ProjectDetailSchema(ModelSchema):
     tech_stacks: List[SkillSchema]
     previous_projects: List[RelatedProjectSchema]
     next_projects: List[RelatedProjectSchema]
-    thumbnail: str = None
+    thumbnail: Optional[str] = None
 
     class Meta:
         model = Project
@@ -158,3 +158,32 @@ class LoginIn(Schema):
 
 class MeSchema(Schema):
     username: str
+
+
+class ProfileIn(Schema):
+    name: str
+    slogan: str
+    introduction: str
+    contact_email: str
+    skill_ids: List[int] = []
+    # 이미지 필드는 보낼 때만 바뀐다. 업로드 API가 돌려준 path, 지우려면 null
+    profile_image: Optional[str] = None
+    logo_image: Optional[str] = None
+
+class ProjectIn(Schema):
+    title: str
+    description: str
+    github_url: Optional[str] = None
+    is_public: bool = False
+    order: int = 0
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    tech_stack_ids: List[int] = []
+    thumbnail: Optional[str] = None
+
+class NameIn(Schema):
+    name: str
+
+class UploadSchema(Schema):
+    path: str
+    url: str

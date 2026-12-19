@@ -115,3 +115,77 @@ class PostWriteApiTests(AuthTestMixin, TestCase):
         self.login()
         self.assertEqual(self.client.get(f'/api/posts/{draft.id}').status_code, 200)
         self.assertEqual(self.client.get('/api/posts').json()['data']['count'], 1)
+
+
+class ManageApiTests(AuthTestMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        from .models import Profile, Skill, Project
+        self.skill = Skill.objects.create(name='Django')
+        self.profile = Profile.objects.create(name='old', slogan='s', introduction='i', contact_email='a@a.a')
+        self.hidden = Project.objects.create(title='숨김', description='d', is_public=False)
+
+    def test_manage_requires_login(self):
+        self.client.get('/api/auth/csrf')
+        self.assertEqual(self.put('/api/profile', {'name': 'x', 'slogan': 's', 'introduction': 'i', 'contact_email': 'a@a.a'}).status_code, 401)
+        self.assertEqual(self.post('/api/skills', {'name': 'X'}).status_code, 401)
+        self.assertEqual(self.client.get(f'/api/projects/{self.hidden.id}').status_code, 404)
+
+    def test_update_profile_keeps_unsent_images(self):
+        self.profile.profile_image = 'profile/a.png'
+        self.profile.save()
+        self.login()
+        res = self.put('/api/profile', {'name': '새 이름', 'slogan': 's', 'introduction': 'i', 'contact_email': 'a@a.a', 'skill_ids': [self.skill.id]})
+        self.assertEqual(res.status_code, 200)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.name, '새 이름')
+        self.assertEqual(self.profile.profile_image.name, 'profile/a.png')
+        self.assertEqual(list(self.profile.skills.values_list('name', flat=True)), ['Django'])
+
+        self.put('/api/profile', {'name': '새 이름', 'slogan': 's', 'introduction': 'i', 'contact_email': 'a@a.a', 'profile_image': None})
+        self.profile.refresh_from_db()
+        self.assertFalse(self.profile.profile_image)
+
+    def test_project_crud_and_private_visible_to_staff(self):
+        self.login()
+        self.assertEqual(self.client.get(f'/api/projects/{self.hidden.id}').status_code, 200)
+        res = self.post('/api/projects', {'title': 'P', 'description': 'd', 'is_public': True, 'start_date': '2026-01-01', 'tech_stack_ids': [self.skill.id]})
+        project_id = res.json()['data']['id']
+        self.put(f'/api/projects/{project_id}', {'title': 'P2', 'description': 'd', 'is_public': True, 'tech_stack_ids': []})
+        detail = self.client.get(f'/api/projects/{project_id}').json()['data']
+        self.assertEqual(detail['title'], 'P2')
+        self.assertEqual(detail['tech_stacks'], [])
+        self.assertEqual(self.delete(f'/api/projects/{project_id}').status_code, 200)
+
+    def test_skill_and_category_crud(self):
+        self.login()
+        self.assertEqual(self.post('/api/skills', {'name': 'django'}).status_code, 400)
+        skill_id = self.post('/api/skills', {'name': 'React'}).json()['data']['id']
+        self.assertEqual(self.put(f'/api/skills/{skill_id}', {'name': 'React 19'}).json()['data']['name'], 'React 19')
+        self.assertEqual(self.delete(f'/api/skills/{skill_id}').status_code, 200)
+
+        category_id = self.post('/api/categories', {'name': 'Life'}).json()['data']['id']
+        Post.objects.create(title='t', category_id=category_id, content='c')
+        res = self.delete(f'/api/categories/{category_id}')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('카테고리', res.json()['message'])
+
+    def test_upload_accepts_only_real_images(self):
+        import io, tempfile
+        from django.test import override_settings
+        from PIL import Image
+        self.login()
+        with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            buf = io.BytesIO()
+            Image.new('RGB', (4, 4), 'red').save(buf, 'PNG')
+            buf.name = 'photo.png'
+            buf.seek(0)
+            res = self.client.post('/api/uploads', {'file': buf}, **self.csrf_headers())
+            self.assertEqual(res.status_code, 200)
+            self.assertTrue(res.json()['data']['url'].startswith('/media/uploads/'))
+            self.assertTrue(res.json()['data']['path'].endswith('.png'))
+
+            fake = io.BytesIO(b'<svg onload="alert(1)"></svg>')
+            fake.name = 'evil.png'
+            res = self.client.post('/api/uploads', {'file': fake}, **self.csrf_headers())
+            self.assertEqual(res.status_code, 400)

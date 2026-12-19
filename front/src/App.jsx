@@ -13,6 +13,8 @@ const Login = lazy(() => import('./pages/Login'))
 const DiaryList = lazy(() => import('./pages/DiaryList'))
 const DiaryDetail = lazy(() => import('./pages/DiaryDetail'))
 const Editor = lazy(() => import('./pages/Editor'))
+const ProfileEditor = lazy(() => import('./pages/ProfileEditor'))
+const ProjectEditor = lazy(() => import('./pages/ProjectEditor'))
 
 function App() {
     return (
@@ -27,7 +29,10 @@ function App() {
                         <Route path="posts/:id" element={<PostDetail />} />
                         <Route path="login" element={<Login />} />
                         <Route element={<RequireAuth />}>
-                            <Route path="posts/write" element={<Editor kind="post" />} />
+                            <Route path="profile/edit" element={<ProfileEditor />} />
+                        <Route path="projects/write" element={<ProjectEditor />} />
+                        <Route path="projects/:id/edit" element={<ProjectEditor />} />
+                        <Route path="posts/write" element={<Editor kind="post" />} />
                             <Route path="posts/:id/edit" element={<Editor kind="post" />} />
                             <Route path="diary" element={<DiaryList />} />
                             <Route path="diary/write" element={<Editor kind="diary" />} />
