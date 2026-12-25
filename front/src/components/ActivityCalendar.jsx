@@ -18,7 +18,8 @@ const formatDay = (d) => `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()
 
 function getRange(mode, today) {
     if (mode === 'year') {
-        return { start: new Date(today.getFullYear(), 0, 1), end: new Date(today.getFullYear(), 11, 31) }
+        // 올해 보기도 오늘에서 끝내서, 두 보기의 같은 날짜가 항상 같은 칸에 오게 한다
+        return { start: new Date(today.getFullYear(), 0, 1), end: today }
     }
     return { start: addDays(today, -364), end: today }
 }
