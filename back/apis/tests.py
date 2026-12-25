@@ -227,3 +227,31 @@ class BlogDraftCommandTests(TestCase):
         with self.assertRaises(CommandError):
             self.run_cmd('create', '--title', 't', '--category', 'Dev Log', stdin='  ')
         self.assertFalse(Post.objects.exists())
+
+
+class ActivityApiTests(AuthTestMixin, TestCase):
+    def make_diary(self, title, when):
+        from datetime import datetime
+        diary = Diary.objects.create(title=title, content='c')
+        Diary.objects.filter(id=diary.id).update(created_at=datetime.fromisoformat(when))
+        return diary
+
+    def test_requires_login(self):
+        self.assertEqual(self.client.get('/api/activity/diary?start=2026-01-01&end=2026-12-31').status_code, 401)
+
+    def test_groups_by_day_within_range(self):
+        self.make_diary('아침', '2026-03-01 08:00')
+        self.make_diary('밤', '2026-03-01 23:30')
+        self.make_diary('다음날', '2026-03-02 10:00')
+        self.make_diary('범위 밖', '2025-12-31 23:59')
+        self.login()
+        data = self.client.get('/api/activity/diary?start=2026-01-01&end=2026-12-31').json()['data']
+        self.assertEqual(data['label'], '일기')
+        self.assertEqual([(d['date'], d['count']) for d in data['days']], [('2026-03-01', 2), ('2026-03-02', 1)])
+        self.assertEqual([i['title'] for i in data['days'][0]['items']], ['아침', '밤'])
+
+    def test_rejects_unknown_kind_and_bad_range(self):
+        self.login()
+        self.assertEqual(self.client.get('/api/activity/nope?start=2026-01-01&end=2026-01-02').status_code, 404)
+        self.assertEqual(self.client.get('/api/activity/diary?start=2026-01-02&end=2026-01-01').status_code, 400)
+        self.assertEqual(self.client.get('/api/activity/diary?start=2024-01-01&end=2026-01-01').status_code, 400)

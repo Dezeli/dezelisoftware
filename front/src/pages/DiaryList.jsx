@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import axiosInstance from '../api/axios'
 import LoadingDots from '../components/LoadingDots'
 import Pagination from '../components/Pagination'
+import ActivityCalendar from '../components/ActivityCalendar'
 
 export default function DiaryList() {
     const [searchParams, setSearchParams] = useSearchParams()
@@ -58,6 +59,8 @@ export default function DiaryList() {
                     일기 쓰기
                 </Link>
             </div>
+
+            <ActivityCalendar kind="diary" itemPath={(id) => `/diary/${id}`} />
 
             <div className="flex justify-end py-3 border-b border-zinc-800/50 font-['NanumBarunPen']">
                 <div className="text-base font-bold text-zinc-400 px-1">

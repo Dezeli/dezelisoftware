@@ -187,3 +187,18 @@ class NameIn(Schema):
 class UploadSchema(Schema):
     path: str
     url: str
+
+
+class ActivityItemSchema(Schema):
+    id: int
+    title: str
+
+class ActivityDaySchema(Schema):
+    date: date
+    count: int
+    items: List[ActivityItemSchema]
+
+class ActivitySchema(Schema):
+    kind: str
+    label: str
+    days: List[ActivityDaySchema]
