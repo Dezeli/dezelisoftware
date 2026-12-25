@@ -5,6 +5,10 @@ import { Link } from 'react-router-dom'
 import axiosInstance from '../api/axios'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+// 1년(최대 366일)이 걸칠 수 있는 최대 주 수. 모드를 바꿔도 격자 크기가 그대로이도록 항상 이만큼 그린다
+const TOTAL_WEEKS = 54
+const CELL = 10
+const GAP = 3
 
 // 시간대 때문에 날짜가 밀리지 않도록 항상 로컬 날짜로 다룬다
 const toKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -52,23 +56,23 @@ export default function ActivityCalendar({ kind, itemPath }) {
 
     // 일요일부터 시작하는 주 단위 칸
     const weeks = useMemo(() => {
-        const gridStart = addDays(start, -start.getDay())
-        const gridEnd = addDays(end, 6 - end.getDay())
-        const result = []
-        for (let d = gridStart; d <= gridEnd; d = addDays(d, 7)) {
-            result.push(Array.from({ length: 7 }, (_, i) => addDays(d, i)))
-        }
-        return result
+        let gridStart = addDays(start, -start.getDay())
+        const used = Math.round((addDays(end, 6 - end.getDay()) - gridStart) / (7 * 24 * 60 * 60 * 1000)) + 1
+        // 남는 주는 빈칸으로 채운다. 최근 1년은 오늘이 오른쪽 끝에 오도록 앞쪽을, 연도 보기는 뒤쪽을 비운다
+        if (mode === 'recent') gridStart = addDays(gridStart, -7 * (TOTAL_WEEKS - used))
+        return Array.from({ length: TOTAL_WEEKS }, (_, w) =>
+            Array.from({ length: 7 }, (_, i) => addDays(gridStart, w * 7 + i)))
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [startKey, endKey])
+    }, [startKey, endKey, mode])
 
     const monthLabels = weeks.map((week) => {
         const first = week.find(d => d.getDate() === 1 && d >= start && d <= end)
         return first ? `${first.getMonth() + 1}월` : ''
     })
     // 첫 열에는 시작 달을 적되, 바로 뒤에 다음 달 이름이 오면 겹치니까 생략한다
-    if (!monthLabels[0] && !monthLabels.slice(1, 3).some(Boolean)) {
-        monthLabels[0] = `${weeks[0][6].getMonth() + 1}월`
+    const firstWeek = weeks.findIndex(week => week.some(d => d >= start && d <= end))
+    if (!monthLabels[firstWeek] && !monthLabels.slice(firstWeek + 1, firstWeek + 3).some(Boolean)) {
+        monthLabels[firstWeek] = `${start.getMonth() + 1}월`
     }
 
     const recordedDays = Object.keys(days).length
@@ -88,7 +92,7 @@ export default function ActivityCalendar({ kind, itemPath }) {
         <section className="space-y-3 font-['Pretendard']">
             <div className="flex flex-wrap items-center justify-between gap-3 font-['NanumBarunPen']">
                 <div className="flex items-baseline gap-3 text-base font-bold text-zinc-400">
-                    <span>{mode === 'year' ? `${today.getFullYear()}년` : '최근 1년'}</span>
+                    <span className="w-16">{mode === 'year' ? `${today.getFullYear()}년` : '최근 1년'}</span>
                     <span>기록한 날 <span className="text-emerald-400">{recordedDays}</span>일</span>
                     <span>연속 <span className="text-emerald-400">{streak}</span>일</span>
                 </div>
@@ -112,10 +116,10 @@ export default function ActivityCalendar({ kind, itemPath }) {
                 <div
                     className="grid gap-[3px] text-[10px] text-zinc-500"
                     style={{
-                        gridTemplateColumns: `16px repeat(${weeks.length}, minmax(10px, 1fr))`,
-                        gridTemplateRows: '14px repeat(7, auto)',
+                        gridTemplateColumns: `16px repeat(${TOTAL_WEEKS}, ${CELL}px)`,
+                        gridTemplateRows: `14px repeat(7, ${CELL}px)`,
                         gridAutoFlow: 'column',
-                        minWidth: `${16 + weeks.length * 13}px`,
+                        width: `${16 + TOTAL_WEEKS * (CELL + GAP)}px`,
                     }}
                 >
                     <span />
@@ -124,7 +128,7 @@ export default function ActivityCalendar({ kind, itemPath }) {
                         <span key={`m${wi}`} className="leading-[14px] whitespace-nowrap overflow-visible">{monthLabels[wi]}</span>,
                         ...week.map(d => {
                             const key = toKey(d)
-                            if (d < start || d > end) return <span key={key} className="w-full aspect-square" />
+                            if (d < start || d > end) return <span key={key} className="w-full h-full" />
                             const entry = days[key]
                             const future = d > today
                             const isToday = d.getTime() === today.getTime()
@@ -137,7 +141,7 @@ export default function ActivityCalendar({ kind, itemPath }) {
                                     onClick={() => setSelected(isSelected ? null : d)}
                                     aria-label={`${formatDay(d)} ${entry ? `${label} ${entry.count}편` : '기록 없음'}`}
                                     aria-pressed={Boolean(isSelected)}
-                                    className={`w-full aspect-square rounded-[3px] transition-colors
+                                    className={`w-full h-full rounded-[3px] transition-colors
                                         ${entry ? 'bg-emerald-500 hover:bg-emerald-300' : future ? 'border border-zinc-800/70' : 'bg-zinc-800 hover:bg-zinc-600'}
                                         ${isSelected ? 'ring-2 ring-white ring-offset-1 ring-offset-zinc-950' : isToday ? 'ring-1 ring-zinc-400' : ''}`}
                                 />
