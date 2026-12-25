@@ -56,14 +56,13 @@ export default function ActivityCalendar({ kind, itemPath }) {
 
     // 일요일부터 시작하는 주 단위 칸
     const weeks = useMemo(() => {
-        let gridStart = addDays(start, -start.getDay())
-        const used = Math.round((addDays(end, 6 - end.getDay()) - gridStart) / (7 * 24 * 60 * 60 * 1000)) + 1
-        // 남는 주는 빈칸으로 채운다. 최근 1년은 오늘이 오른쪽 끝에 오도록 앞쪽을, 연도 보기는 뒤쪽을 비운다
-        if (mode === 'recent') gridStart = addDays(gridStart, -7 * (TOTAL_WEEKS - used))
+        // 어느 보기든 기간의 마지막 주를 맨 오른쪽 열에 맞추고, 그 앞으로 54주를 채운다
+        const lastWeekStart = addDays(end, -end.getDay())
+        const gridStart = addDays(lastWeekStart, -7 * (TOTAL_WEEKS - 1))
         return Array.from({ length: TOTAL_WEEKS }, (_, w) =>
             Array.from({ length: 7 }, (_, i) => addDays(gridStart, w * 7 + i)))
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [startKey, endKey, mode])
+    }, [startKey, endKey])
 
     const monthLabels = weeks.map((week) => {
         const first = week.find(d => d.getDate() === 1 && d >= start && d <= end)
@@ -128,7 +127,8 @@ export default function ActivityCalendar({ kind, itemPath }) {
                         <span key={`m${wi}`} className="leading-[14px] whitespace-nowrap overflow-visible">{monthLabels[wi]}</span>,
                         ...week.map(d => {
                             const key = toKey(d)
-                            if (d < start || d > end) return <span key={key} className="w-full h-full" />
+                            // 기간 밖 칸도 흐리게 그려서 보기를 바꿔도 칸 모양이 그대로 남게 한다
+                            if (d < start || d > end) return <span key={key} className="w-full h-full rounded-[3px] border border-zinc-800/50" />
                             const entry = days[key]
                             const future = d > today
                             const isToday = d.getTime() === today.getTime()
