@@ -6,6 +6,7 @@ from ninja import NinjaAPI
 from apis.api import router as apis_router
 from apis.auth import router as auth_router
 from apis.diary import router as diary_router
+from apis.activity import router as activity_router
 from ninja.errors import ValidationError, HttpError
 from django.http import Http404
 
@@ -13,6 +14,7 @@ api = NinjaAPI()
 api.add_router("", apis_router)
 api.add_router("/auth", auth_router)
 api.add_router("/diaries", diary_router)
+api.add_router("/activity", activity_router)
 
 @api.exception_handler(Http404)
 def not_found_handler(request, exc):
