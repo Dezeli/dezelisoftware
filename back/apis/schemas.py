@@ -192,13 +192,16 @@ class UploadSchema(Schema):
 class ActivityItemSchema(Schema):
     id: int
     title: str
+    amount: int = 0
 
 class ActivityDaySchema(Schema):
     date: date
     count: int
+    amount: int = 0
     items: List[ActivityItemSchema]
 
 class ActivitySchema(Schema):
     kind: str
     label: str
+    unit: str = ''
     days: List[ActivityDaySchema]

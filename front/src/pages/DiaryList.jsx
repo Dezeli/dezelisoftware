@@ -60,7 +60,7 @@ export default function DiaryList() {
                 </Link>
             </div>
 
-            <ActivityCalendar kind="diary" itemPath={(id) => `/diary/${id}`} />
+            <ActivityCalendar kind="diary" itemPath={(id) => `/diary/${id}`} strongAt={1000} />
 
             <div className="flex justify-end py-3 border-b border-zinc-800/50 font-['NanumBarunPen']">
                 <div className="text-base font-bold text-zinc-400 px-1">
