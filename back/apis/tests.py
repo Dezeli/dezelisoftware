@@ -255,3 +255,25 @@ class ActivityApiTests(AuthTestMixin, TestCase):
         self.assertEqual(self.client.get('/api/activity/nope?start=2026-01-01&end=2026-01-02').status_code, 404)
         self.assertEqual(self.client.get('/api/activity/diary?start=2026-01-02&end=2026-01-01').status_code, 400)
         self.assertEqual(self.client.get('/api/activity/diary?start=2024-01-01&end=2026-01-01').status_code, 400)
+
+
+class PlainTextLengthTests(TestCase):
+    def test_counts_like_editor(self):
+        from .text import plain_text_length
+        md = '### 제목\n\n**굵게** 본문\n\n![](/x.png)\n\n- 하나\n- 둘\n\n[링크](https://a.b) <span data-color="red">빨강</span>\n\n```python\nprint(1)\n```'
+        # 제목 + 굵게 본문 + 하나 + 둘 + 링크 빨강 + print(1)
+        self.assertEqual(plain_text_length(md), len('제목' + '굵게 본문' + '하나' + '둘' + '링크 빨강' + 'print(1)'))
+        self.assertEqual(plain_text_length(''), 0)
+
+
+class ActivityAmountTests(AuthTestMixin, TestCase):
+    def test_daily_amount_is_summed(self):
+        from datetime import datetime
+        for text in ('가' * 700, '**나**' * 200):
+            d = Diary.objects.create(title='t', content=text)
+            Diary.objects.filter(id=d.id).update(created_at=datetime(2026, 3, 1, 9))
+        self.login()
+        data = self.client.get('/api/activity/diary?start=2026-03-01&end=2026-03-01').json()['data']
+        self.assertEqual(data['unit'], '자')
+        self.assertEqual(data['days'][0]['amount'], 900)
+        self.assertEqual([i['amount'] for i in data['days'][0]['items']], [700, 200])

@@ -24,10 +24,12 @@ function getRange(mode, today) {
     return { start: addDays(today, -364), end: today }
 }
 
-export default function ActivityCalendar({ kind, itemPath }) {
+// strongAt: 그날 양(amount)이 이 값 이상이면 진하게, 미만이면 연하게 칠한다. 없으면 기록한 날은 모두 진하게.
+export default function ActivityCalendar({ kind, itemPath, strongAt }) {
     const today = useMemo(() => startOfDay(new Date()), [])
     const [mode, setMode] = useState('recent')
     const [label, setLabel] = useState('')
+    const [unit, setUnit] = useState('')
     const [days, setDays] = useState({})
     const [selected, setSelected] = useState(null)
     const [error, setError] = useState('')
@@ -43,6 +45,7 @@ export default function ActivityCalendar({ kind, itemPath }) {
             .then(response => {
                 if (!alive) return
                 setLabel(response.data.label)
+                setUnit(response.data.unit || '')
                 setDays(Object.fromEntries(response.data.days.map(d => [d.date, d])))
                 setError('')
             })
@@ -140,10 +143,10 @@ export default function ActivityCalendar({ kind, itemPath }) {
                                     type="button"
                                     disabled={future}
                                     onClick={() => setSelected(isSelected ? null : d)}
-                                    aria-label={`${formatDay(d)} ${entry ? `${label} ${entry.count}편` : '기록 없음'}`}
+                                    aria-label={`${formatDay(d)} ${entry ? `${label} ${entry.count}편 ${entry.amount.toLocaleString()}${unit}` : '기록 없음'}`}
                                     aria-pressed={Boolean(isSelected)}
                                     className={`w-full h-full rounded-[3px] transition-colors
-                                        ${entry ? 'bg-emerald-500 hover:bg-emerald-300' : future ? 'border border-zinc-800/70' : 'bg-zinc-800 hover:bg-zinc-600'}
+                                        ${entry ? (strongAt && entry.amount < strongAt ? 'bg-emerald-700 hover:bg-emerald-600' : 'bg-emerald-400 hover:bg-emerald-300') : future ? 'border border-zinc-800/70' : 'bg-zinc-800 hover:bg-zinc-600'}
                                         ${isSelected ? 'ring-2 ring-white ring-offset-1 ring-offset-zinc-950' : isToday ? 'ring-1 ring-zinc-400' : ''}`}
                                 />
                             )
@@ -153,7 +156,8 @@ export default function ActivityCalendar({ kind, itemPath }) {
             </div>
 
             {/* 고른 날의 기록은 고정된 자리에 보여줘서 화면이 밀리지 않게 한다 */}
-            <div className="min-h-[1.5rem] text-sm">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 min-h-[1.5rem] text-sm">
+                <div>
                 {error ? (
                     <span className="text-red-400">{error}</span>
                 ) : selected ? (
@@ -161,11 +165,19 @@ export default function ActivityCalendar({ kind, itemPath }) {
                         <span className="font-mono text-zinc-400">{formatDay(selected)}</span>
                         {selectedEntry ? selectedEntry.items.map(item => (
                             <Link key={item.id} to={itemPath(item.id)} className="text-zinc-200 hover:text-emerald-400 transition-colors">
-                                {item.title} <span className="text-zinc-600">→</span>
+                                {item.title} <span className="text-zinc-500 tabular-nums">· {item.amount.toLocaleString()}{unit}</span> <span className="text-zinc-600">→</span>
                             </Link>
                         )) : <span className="text-zinc-600">기록 없음</span>}
                     </div>
                 ) : null}
+                </div>
+                {strongAt && (
+                    <div className="flex items-center gap-3 text-xs text-zinc-500">
+                        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-[3px] bg-zinc-800" />안 씀</span>
+                        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-[3px] bg-emerald-700" />{strongAt.toLocaleString()}{unit} 미만</span>
+                        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-[3px] bg-emerald-400" />{strongAt.toLocaleString()}{unit} 이상</span>
+                    </div>
+                )}
             </div>
         </section>
     )
